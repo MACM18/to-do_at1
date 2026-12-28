@@ -30,6 +30,13 @@ function shiftMonth(year: number, month: number, amount: number) {
   return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1 };
 }
 
+function getLogArchiveDate(log: NonNullable<MonthlyHistory>['logs'][number], year: number, month: number) {
+  const submissionDate = getLocalDateParts(log.createdAt);
+  return submissionDate.year === year && submissionDate.month === month
+    ? submissionDate.dateStr
+    : getLocalDateParts(log.date).dateStr;
+}
+
 export default function MyHistoryTab() {
   const today = getLocalDateParts(new Date());
   const [month, setMonth] = useState({ year: today.year, month: today.month });
@@ -47,12 +54,22 @@ export default function MyHistoryTab() {
         if (!active) return;
         setHistory(data);
         setSelectedDate((current) => {
-          if (current?.startsWith(`${month.year}-${String(month.month).padStart(2, '0')}`)) return current;
-          const activityDates = [
-            ...data.logs.map((log) => getLocalDateParts(log.createdAt).dateStr),
-            ...data.meetings.map((meeting) => getLocalDateParts(meeting.date).dateStr),
-          ].sort();
-          return activityDates[activityDates.length - 1] ?? null;
+          const logDates = data.logs.map((log) => getLogArchiveDate(log, month.year, month.month));
+          const meetingDates = data.meetings.map((meeting) => getLocalDateParts(meeting.date).dateStr);
+          const activityDates = [...logDates, ...meetingDates];
+          if (current && logDates.includes(current)) return current;
+          if (current && meetingDates.includes(current) && logDates.length === 0) return current;
+
+          // On the initial load, today is already selected. If there is no
+          // log today, open the latest submission first. If this month has no
+          // logs, fall back to the latest meeting instead of opening blank.
+          const latestLogDate = [...logDates].sort().at(-1);
+          if (latestLogDate) return latestLogDate;
+          const latestActivityDate = activityDates.sort().at(-1);
+          if (latestActivityDate) return latestActivityDate;
+
+          const monthPrefix = `${month.year}-${String(month.month).padStart(2, '0')}`;
+          return current?.startsWith(monthPrefix) ? current : null;
         });
       })
       .catch((loadError: unknown) => {
@@ -70,11 +87,11 @@ export default function MyHistoryTab() {
   const logsBySubmissionDay = useMemo(() => {
     const grouped = new Map<string, NonNullable<MonthlyHistory>['logs']>();
     for (const log of history?.logs ?? []) {
-      const key = getLocalDateParts(log.createdAt).dateStr;
+      const key = getLogArchiveDate(log, month.year, month.month);
       grouped.set(key, [...(grouped.get(key) ?? []), log]);
     }
     return grouped;
-  }, [history?.logs]);
+  }, [history?.logs, month.year, month.month]);
 
   const meetingsByDay = useMemo(() => {
     const grouped = new Map<string, number>();
@@ -147,7 +164,7 @@ export default function MyHistoryTab() {
           <div className="rounded-2xl border border-blue-100 bg-blue-50/70 p-4 dark:border-blue-900/50 dark:bg-blue-950/30">
             <div className="flex items-center gap-2 text-xs font-semibold text-blue-700 dark:text-blue-300"><FileText className="h-4 w-4" />Submitted logs</div>
             <p className="mt-2 text-2xl font-black text-slate-900 dark:text-white">{isLoading ? '—' : history?.logs.length ?? 0}</p>
-            <p className="mt-1 text-[11px] text-slate-500">Based on submission date</p>
+            <p className="mt-1 text-[11px] text-slate-500">Submission date, with older work dates included</p>
           </div>
           <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/30">
             <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300"><ListChecks className="h-4 w-4" />Tasks completed</div>

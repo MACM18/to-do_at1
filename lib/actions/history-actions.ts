@@ -17,7 +17,12 @@ export async function getMyMonthlyHistory(year: number, month: number) {
     prisma.dailyLog.findMany({
       where: {
         userId: sessionUser.id,
-        createdAt: { gte: startOfMonth, lte: endOfMonth },
+        OR: [
+          { createdAt: { gte: startOfMonth, lte: endOfMonth } },
+          // Keep older/imported records discoverable when their work date is
+          // in this month but their submission timestamp is outside it.
+          { date: { gte: startOfMonth, lte: endOfMonth } },
+        ],
       },
       select: { id: true, summary: true, blockers: true, date: true, createdAt: true },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
