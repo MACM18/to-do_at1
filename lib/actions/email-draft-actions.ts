@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { prisma } from '../prisma';
 import { getDayBounds, normalizeTimeInput, formatLocalDate, getLocalDateParts, formatTimesInHtml } from '../time-utils';
+import { updateTaskWithStatusHistory } from '../task-status-history';
 import {
   getTransporter,
   resolveRecipients,
@@ -421,14 +422,11 @@ export async function sendEmailDraftNow(data: {
           resolvedEndTime = finalShiftEnd;
         }
 
-        await prisma.task.update({
-          where: { id: t.id },
-          data: {
+        await updateTaskWithStatusHistory(t.id, {
             status: 'DONE',
             progress: 100,
             startTime: t.startTime ? normalizeTimeInput(t.startTime) : shiftStartVal,
             endTime: resolvedEndTime,
-          },
         });
       }
     }

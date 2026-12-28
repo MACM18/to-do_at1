@@ -1,5 +1,6 @@
 import { prisma } from './prisma';
 import { getDayBounds } from './time-utils';
+import { updateTaskWithStatusHistory } from './task-status-history';
 
 /**
  * 1. Resets recurring tasks (DAILY, WEEKLY) that were completed on previous days:
@@ -47,24 +48,18 @@ export async function processRecurringTasks(userId?: string) {
     }
 
     if (shouldReset) {
-      await prisma.$transaction([
-        prisma.task.update({
-          where: { id: task.id },
-          data: {
-            status: 'TODO',
-            progress: 0,
-            startTime: null,
-            endTime: null,
-            lastResetDate: now,
-          },
-        }),
-        prisma.subtask.updateMany({
+      await updateTaskWithStatusHistory(task.id, {
+        status: 'TODO',
+        progress: 0,
+        startTime: null,
+        endTime: null,
+        lastResetDate: now,
+      }, async (tx) => {
+        await tx.subtask.updateMany({
           where: { taskId: task.id },
-          data: {
-            isDone: false,
-          },
-        }),
-      ]);
+          data: { isDone: false },
+        });
+      });
       resetCount++;
     }
   }

@@ -45,6 +45,20 @@ model Task {
   updatedAt     DateTime   @updatedAt
 }
 
+// Immutable status snapshots keep monthly completion analytics accurate even
+// when a task is later reopened or reassigned.
+model TaskStatusHistory {
+  id        String   @id @default(cuid())
+  taskId    String
+  userId    String
+  taskTitle String
+  status    String
+  changedAt DateTime @default(now())
+
+  @@index([userId, changedAt])
+  @@index([taskId, changedAt])
+}
+
 model Subtask {
   id        String   @id @default(cuid())
   title     String

@@ -48,7 +48,6 @@ import {
 
 interface MyTasksTabProps {
   currentUser: any;
-  users: any[];
   tasks: any[];
   logs: any[];
   config?: any;
@@ -57,7 +56,6 @@ interface MyTasksTabProps {
 
 export default function MyTasksTab({
   currentUser,
-  users,
   tasks,
   logs,
   config,
@@ -917,7 +915,6 @@ export default function MyTasksTab({
       <TaskModal
         isOpen={isTaskModalOpen}
         onClose={() => setIsTaskModalOpen(false)}
-        users={users}
         currentUserId={currentUser.id}
         editingTask={editingTask}
       />

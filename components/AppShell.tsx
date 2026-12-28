@@ -3,18 +3,14 @@
 import React, { useEffect, useRef, useState, useTransition } from 'react';
 import {
   CheckSquare,
-  Users,
+  CalendarDays,
   Settings,
   RefreshCw,
   LogOut,
-  UserCheck,
-  Shield,
   Loader2,
-  FileText,
 } from 'lucide-react';
 import MyTasksTab from './MyTasksTab';
-import TeamViewTab from './TeamViewTab';
-import ReportsTab from './ReportsTab';
+import MyHistoryTab from './MyHistoryTab';
 import SettingsTab from './SettingsTab';
 import { logoutAction } from '@/lib/actions/auth-actions';
 import { useRouter } from 'next/navigation';
@@ -26,7 +22,6 @@ interface AppShellProps {
   initialLogs: any[];
   initialConfig: any;
   initialMeetings?: any[];
-  initialSavedReports?: any[];
 }
 
 export default function AppShell({
@@ -36,10 +31,9 @@ export default function AppShell({
   initialLogs,
   initialConfig,
   initialMeetings = [],
-  initialSavedReports = [],
 }: AppShellProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'MY_TASKS' | 'TEAM_VIEW' | 'REPORTS' | 'SETTINGS'>('MY_TASKS');
+  const [activeTab, setActiveTab] = useState<'MY_TASKS' | 'MY_HISTORY' | 'SETTINGS'>('MY_TASKS');
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isLoggingOut, startLogoutTransition] = useTransition();
   const [isRefreshing, startRefreshTransition] = useTransition();
@@ -102,7 +96,7 @@ export default function AppShell({
                 To-Do MACM
               </div>
               <div className="text-[10px] font-semibold text-blue-600 dark:text-blue-400 leading-tight">
-                Task & Team Hub
+                Personal Task & History
               </div>
             </div>
           </div>
@@ -122,27 +116,15 @@ export default function AppShell({
             </button>
 
             <button
-              onClick={() => setActiveTab('TEAM_VIEW')}
+              onClick={() => setActiveTab('MY_HISTORY')}
               className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl transition-all ${
-                activeTab === 'TEAM_VIEW'
+                activeTab === 'MY_HISTORY'
                   ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
                   : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
               }`}
             >
-              <Users className="w-3.5 h-3.5" />
-              <span>Team View</span>
-            </button>
-
-            <button
-              onClick={() => setActiveTab('REPORTS')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold rounded-xl transition-all ${
-                activeTab === 'REPORTS'
-                  ? 'bg-white dark:bg-slate-900 text-blue-600 dark:text-blue-400 shadow-sm'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
-              }`}
-            >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Reports</span>
+              <CalendarDays className="w-3.5 h-3.5" />
+              <span>My History</span>
             </button>
 
             <button
@@ -288,7 +270,6 @@ export default function AppShell({
         {activeTab === 'MY_TASKS' && (
           <MyTasksTab
             currentUser={currentUser}
-            users={initialUsers}
             tasks={initialTasks}
             logs={initialLogs}
             config={initialConfig}
@@ -296,22 +277,7 @@ export default function AppShell({
           />
         )}
 
-        {activeTab === 'TEAM_VIEW' && (
-          <TeamViewTab
-            currentUser={currentUser}
-            sessionUser={sessionUser}
-            users={initialUsers}
-            tasks={initialTasks}
-            logs={initialLogs}
-          />
-        )}
-
-        {activeTab === 'REPORTS' && (
-          <ReportsTab
-            currentUser={currentUser}
-            savedReports={initialSavedReports}
-          />
-        )}
+        {activeTab === 'MY_HISTORY' && <MyHistoryTab />}
 
         {activeTab === 'SETTINGS' && (
           <SettingsTab
@@ -322,7 +288,7 @@ export default function AppShell({
         )}
       </main>
 
-      {/* Mobile Bottom Navigation Bar (Streamlined: Tasks, Team, Reports) */}
+      {/* Mobile bottom navigation: personal tasks, history, and settings */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-lg border-t border-slate-200/80 dark:border-slate-800 safe-bottom shadow-lg">
         <div className="max-w-md mx-auto px-6 h-16 flex items-center justify-around">
           <button
@@ -338,27 +304,27 @@ export default function AppShell({
           </button>
 
           <button
-            onClick={() => setActiveTab('TEAM_VIEW')}
+            onClick={() => setActiveTab('MY_HISTORY')}
             className={`flex flex-col items-center justify-center gap-1 transition-all py-1 px-4 rounded-2xl ${
-              activeTab === 'TEAM_VIEW'
+              activeTab === 'MY_HISTORY'
                 ? 'text-blue-600 dark:text-blue-400 font-bold scale-105'
                 : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 font-medium'
             }`}
           >
-            <Users className={`w-5 h-5 ${activeTab === 'TEAM_VIEW' ? 'stroke-[2.5]' : ''}`} />
-            <span className="text-[10px]">Team</span>
+            <CalendarDays className={`w-5 h-5 ${activeTab === 'MY_HISTORY' ? 'stroke-[2.5]' : ''}`} />
+            <span className="text-[10px]">History</span>
           </button>
 
           <button
-            onClick={() => setActiveTab('REPORTS')}
+            onClick={() => setActiveTab('SETTINGS')}
             className={`flex flex-col items-center justify-center gap-1 transition-all py-1 px-4 rounded-2xl ${
-              activeTab === 'REPORTS'
+              activeTab === 'SETTINGS'
                 ? 'text-blue-600 dark:text-blue-400 font-bold scale-105'
                 : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 font-medium'
             }`}
           >
-            <FileText className={`w-5 h-5 ${activeTab === 'REPORTS' ? 'stroke-[2.5]' : ''}`} />
-            <span className="text-[10px]">Reports</span>
+            <Settings className={`w-5 h-5 ${activeTab === 'SETTINGS' ? 'stroke-[2.5]' : ''}`} />
+            <span className="text-[10px]">Settings</span>
           </button>
         </div>
       </nav>

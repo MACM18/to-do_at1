@@ -23,13 +23,6 @@ import { createTask, updateTask } from '@/lib/actions/task-actions';
 import { getLocalTime24, formatStoredTime } from '@/lib/time-utils';
 import TimeInput from './TimeInput';
 
-interface UserOption {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-}
-
 interface SubtaskItem {
   id?: string;
   title: string;
@@ -40,7 +33,6 @@ interface SubtaskItem {
 interface TaskModalProps {
   isOpen: boolean;
   onClose: () => void;
-  users: UserOption[];
   currentUserId: string;
   editingTask?: any;
 }
@@ -112,14 +104,12 @@ function autoBalanceWeights(
 export default function TaskModal({
   isOpen,
   onClose,
-  users,
   currentUserId,
   editingTask,
 }: TaskModalProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [recurrence, setRecurrence] = useState('NONE');
-  const [userId, setUserId] = useState(currentUserId);
   const [dueDate, setDueDate] = useState('');
   const [startTime, setStartTime] = useState('');
   const [endTime, setEndTime] = useState('');
@@ -136,7 +126,6 @@ export default function TaskModal({
       setTitle(editingTask.title || '');
       setDescription(editingTask.description || '');
       setRecurrence(editingTask.recurrence || 'NONE');
-      setUserId(editingTask.userId || currentUserId);
       setDueDate(
         editingTask.dueDate
           ? new Date(editingTask.dueDate).toISOString().split('T')[0]
@@ -174,7 +163,6 @@ export default function TaskModal({
       setTitle('');
       setDescription('');
       setRecurrence('NONE');
-      setUserId(currentUserId);
       setDueDate('');
       setStartTime('');
       setEndTime('');
@@ -293,7 +281,7 @@ export default function TaskModal({
           title,
           description,
           recurrence,
-          userId,
+          userId: currentUserId,
           dueDate: dueDate ? new Date(dueDate) : null,
           startTime: startTime || null,
           endTime: endTime || null,
@@ -600,26 +588,8 @@ export default function TaskModal({
                 </div>
               </div>
 
-              {/* Team Member & Recurrence */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
-                    <User className="w-3.5 h-3.5" /> Assignee
-                  </label>
-                  <select
-                    disabled={Boolean(editingTask)}
-                    value={userId}
-                    onChange={(e) => setUserId(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 text-slate-900 dark:text-slate-100 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  >
-                    {users.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.name} ({u.role})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
+              {/* Personal task recurrence */}
+              <div className="grid grid-cols-1 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
                     <Repeat className="w-3.5 h-3.5" /> Recurrence

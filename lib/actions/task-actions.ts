@@ -13,6 +13,7 @@ import {
   formatLocalDate,
   getLocalDateParts,
 } from '../time-utils';
+import { createTaskWithStatusHistory, updateTaskWithStatusHistory } from '../task-status-history';
 
 /**
  * Calculates progress and status based on subtasks.
@@ -148,27 +149,22 @@ export async function createTask(formData: {
     createdDate = new Date(`${dateStr}T12:00:00.000+05:30`);
   }
 
-  const task = await prisma.task.create({
-    data: {
-      title: formData.title.trim(),
-      description: formData.description?.trim() || null,
-      recurrence: formData.recurrence || 'NONE',
-      userId: formData.userId,
-      dueDate: formData.dueDate ? new Date(formData.dueDate) : null,
-      startTime: formData.startTime?.trim() ? normalizeTimeInput(formData.startTime) : (formData.recurrence === 'DAILY' ? '08:30' : null),
-      endTime: formData.endTime?.trim() ? normalizeTimeInput(formData.endTime) : null,
-      priority: formData.priority || 'High',
-      assignedBy: formData.assignedBy?.trim() || 'Myself',
-      status: initialStatus,
-      progress: initialProgress,
-      createdAt: createdDate,
-      updatedAt: createdDate,
-      subtasks: {
-        create: subtasksData,
-      },
-    },
-    include: {
-      subtasks: true,
+  const task = await createTaskWithStatusHistory({
+    title: formData.title.trim(),
+    description: formData.description?.trim() || null,
+    recurrence: formData.recurrence || 'NONE',
+    userId: formData.userId,
+    dueDate: formData.dueDate ? new Date(formData.dueDate) : null,
+    startTime: formData.startTime?.trim() ? normalizeTimeInput(formData.startTime) : (formData.recurrence === 'DAILY' ? '08:30' : null),
+    endTime: formData.endTime?.trim() ? normalizeTimeInput(formData.endTime) : null,
+    priority: formData.priority || 'High',
+    assignedBy: formData.assignedBy?.trim() || 'Myself',
+    status: initialStatus,
+    progress: initialProgress,
+    createdAt: createdDate,
+    updatedAt: createdDate,
+    subtasks: {
+      create: subtasksData,
     },
   });
 
@@ -275,11 +271,7 @@ export async function updateTask(
     updatePayload.progress = 100;
   }
 
-  const task = await prisma.task.update({
-    where: { id: taskId },
-    data: updatePayload,
-    include: { subtasks: true },
-  });
+  const task = await updateTaskWithStatusHistory(taskId, updatePayload);
 
   revalidatePath('/');
   return task;
@@ -316,12 +308,9 @@ export async function updateTeamTaskStatusAndProgress(
 
   const finalProgress = resolvedStatus === 'DONE' ? 100 : (resolvedStatus === 'TODO' && !status ? 0 : clampedProgress);
 
-  const updated = await prisma.task.update({
-    where: { id: taskId },
-    data: {
-      progress: finalProgress,
-      status: resolvedStatus,
-    },
+  const updated = await updateTaskWithStatusHistory(taskId, {
+    progress: finalProgress,
+    status: resolvedStatus,
   });
 
   revalidatePath('/');
@@ -369,10 +358,7 @@ export async function startTask(taskId: string) {
     updateData.status = 'IN_PROGRESS';
   }
 
-  const updated = await prisma.task.update({
-    where: { id: taskId },
-    data: updateData,
-  });
+  const updated = await updateTaskWithStatusHistory(taskId, updateData);
 
   revalidatePath('/');
   return updated;
@@ -411,23 +397,14 @@ export async function toggleTaskComplete(taskId: string, currentStatus: string) 
     taskUpdateData.endTime = currentTime;
   }
 
-  if (task.subtasks.length > 0) {
-    await prisma.$transaction([
-      prisma.subtask.updateMany({
+  await updateTaskWithStatusHistory(taskId, taskUpdateData, async (tx) => {
+    if (task.subtasks.length > 0) {
+      await tx.subtask.updateMany({
         where: { taskId },
         data: { isDone: nextDone },
-      }),
-      prisma.task.update({
-        where: { id: taskId },
-        data: taskUpdateData,
-      }),
-    ]);
-  } else {
-    await prisma.task.update({
-      where: { id: taskId },
-      data: taskUpdateData,
-    });
-  }
+      });
+    }
+  });
 
   revalidatePath('/');
   return { success: true };
@@ -469,10 +446,7 @@ export async function toggleSubtask(subtaskId: string, taskId: string) {
     taskUpdateData.endTime = currentTime;
   }
 
-  await prisma.task.update({
-    where: { id: taskId },
-    data: taskUpdateData,
-  });
+  await updateTaskWithStatusHistory(taskId, taskUpdateData);
 
   revalidatePath('/');
   return { progress, status };
@@ -493,12 +467,9 @@ export async function addSubtask(taskId: string, title: string, weight?: number 
   const allSubtasks = await prisma.subtask.findMany({ where: { taskId } });
   const { progress, status } = calculateTaskProgress(allSubtasks);
 
-  await prisma.task.update({
-    where: { id: taskId },
-    data: {
-      progress: progress,
-      status: status,
-    },
+  await updateTaskWithStatusHistory(taskId, {
+    progress,
+    status,
   });
 
   revalidatePath('/');
@@ -523,12 +494,9 @@ export async function updateSubtask(
   const allSubtasks = await prisma.subtask.findMany({ where: { taskId } });
   const { progress, status } = calculateTaskProgress(allSubtasks);
 
-  await prisma.task.update({
-    where: { id: taskId },
-    data: {
-      progress,
-      status,
-    },
+  await updateTaskWithStatusHistory(taskId, {
+    progress,
+    status,
   });
 
   revalidatePath('/');
@@ -543,12 +511,9 @@ export async function deleteSubtask(subtaskId: string, taskId: string) {
   const allSubtasks = await prisma.subtask.findMany({ where: { taskId } });
   const { progress, status } = calculateTaskProgress(allSubtasks);
 
-  await prisma.task.update({
-    where: { id: taskId },
-    data: {
-      progress: progress,
-      status: status,
-    },
+  await updateTaskWithStatusHistory(taskId, {
+    progress,
+    status,
   });
 
   revalidatePath('/');

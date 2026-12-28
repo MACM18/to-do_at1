@@ -1,5 +1,6 @@
 import nodemailer, { type Transporter } from 'nodemailer';
 import { prisma } from './prisma';
+import { updateTaskWithStatusHistory } from './task-status-history';
 import {
   getDayBounds,
   normalizeTimeInput,
@@ -945,14 +946,11 @@ export async function sendEveningSummaryEmail(
         resolvedEndTime = finalShiftEnd;
       }
 
-      await prisma.task.update({
-        where: { id: t.id },
-        data: {
+      await updateTaskWithStatusHistory(t.id, {
           status: 'DONE',
           progress: 100,
           startTime: t.startTime ? normalizeTimeInput(t.startTime) : shiftStartVal,
           endTime: resolvedEndTime,
-        },
       });
     }
 
